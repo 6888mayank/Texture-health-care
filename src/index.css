@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-white font-body text-dairy-950 antialiased;
+}
+
+::selection {
+  @apply bg-dairy-500/20 text-dairy-900;
+}
+
+@layer utilities {
+  .text-reveal {
+    @apply opacity-0;
+  }
+  .text-reveal.is-visible {
+    animation: fade-in-up 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
