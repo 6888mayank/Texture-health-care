@@ -27,12 +27,10 @@
 ## Decisions, constraints & rationale
 
 - Vite + React stack; animation library installed for the motion requirements; Lucide icons per `.bolt/prompt` conventions (`@/` alias, no extra UI packages unless needed).
-- Supabase used to persist enquiry form submissions so leads aren't lost on page close; `enquiries` table created. Confirmation shown to visitor after submit.
-- End-to-end form delivery untested with a live submission — verify a test enquiry lands in the DB.
+- Pure frontend site (no backend/Supabase): enquiry form opens a pre-filled WhatsApp enquiry message with an email fallback so leads still reach the team without a database.
 - Functional links implemented: tel:, mailto:, WhatsApp.
 
 ## Open questions & assumptions
 
-- Confirm enquiry form → Supabase persistence works with a real submission.
 - Actual product portfolio/specifications may differ from the placeholder categories; client to finalize.
 - Final photography choices (especially Ghee/Butter) may need client-supplied images.

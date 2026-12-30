@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { Reveal } from './Reveal';
 import { site } from '@/lib/site';
-import { submitEnquiry } from '@/lib/supabase';
 
 const productOptions = [
   'Fresh Milk',
@@ -26,37 +25,78 @@ const productOptions = [
 const inputClass =
   'w-full rounded-xl border border-dairy-100 bg-dairy-50/50 px-4 py-3 text-sm text-dairy-950 placeholder:text-dairy-950/35 outline-none transition-all duration-300 focus:border-dairy-500 focus:bg-white focus:ring-4 focus:ring-dairy-500/10';
 
-type Status = 'idle' | 'sending' | 'success' | 'error';
+type EnquiryLinks = {
+  whatsappUrl: string;
+  mailtoUrl: string;
+};
+
+function buildEnquiryLinks(input: {
+  name: string;
+  businessName: string;
+  phone: string;
+  email: string;
+  productRequirement: string;
+  message: string;
+}): EnquiryLinks {
+  const lines = [
+    `Hello ${site.name}, I would like to submit a business enquiry:`,
+    `Name: ${input.name}`,
+    input.businessName ? `Business: ${input.businessName}` : '',
+    `Phone: ${input.phone}`,
+    input.email ? `Email: ${input.email}` : '',
+    `Product Requirement: ${input.productRequirement}`,
+    input.message ? `Message: ${input.message}` : '',
+  ].filter(Boolean);
+
+  const body = lines.join('\n');
+  const subject = `B2B Dairy Enquiry - ${input.productRequirement} (${input.name})`;
+
+  return {
+    whatsappUrl: `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(body)}`,
+    mailtoUrl: `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+  };
+}
 
 export function Contact() {
-  const [status, setStatus] = useState<Status>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [submittedLinks, setSubmittedLinks] = useState<EnquiryLinks | null>(null);
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    setStatus('sending');
-    setErrorMsg('');
+    const name = String(data.get('name') || '').trim();
+    const businessName = String(data.get('businessName') || '').trim();
+    const phone = String(data.get('phone') || '').trim();
+    const email = String(data.get('email') || '').trim();
+    const productRequirement = String(data.get('productRequirement') || '').trim();
+    const message = String(data.get('message') || '').trim();
 
-    const error = await submitEnquiry({
-      name: String(data.get('name') || '').trim(),
-      businessName: String(data.get('businessName') || '').trim(),
-      phone: String(data.get('phone') || '').trim(),
-      email: String(data.get('email') || '').trim(),
-      productRequirement: String(data.get('productRequirement') || '').trim(),
-      message: String(data.get('message') || '').trim(),
-    });
-
-    if (error) {
-      setErrorMsg(
-        'Something went wrong while sending your enquiry. Please try again, or reach us directly on phone or WhatsApp.'
-      );
-      setStatus('error');
+    if (!name || !phone || !productRequirement) {
+      setErrorMsg('Please fill in your name, phone number, and product requirement.');
+      setSubmittedLinks(null);
       return;
     }
+
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) {
+      setErrorMsg('Please enter a valid 10-digit phone number.');
+      setSubmittedLinks(null);
+      return;
+    }
+
+    setErrorMsg('');
+    const links = buildEnquiryLinks({
+      name,
+      businessName,
+      phone,
+      email,
+      productRequirement,
+      message,
+    });
+    setSubmittedLinks(links);
+    window.open(links.whatsappUrl, '_blank', 'noopener,noreferrer');
     form.reset();
-    setStatus('success');
   }
 
   return (
@@ -171,7 +211,7 @@ export function Contact() {
                 Business Enquiry Form
               </h3>
               <p className="mt-2 text-sm text-dairy-950/55">
-                Fill in your requirement and we will get back to you.
+                Fill in your requirement — we will open WhatsApp with your enquiry ready to send.
               </p>
 
               <div className="mt-8 grid gap-5 sm:grid-cols-2">
@@ -237,33 +277,49 @@ export function Contact() {
 
               <motion.button
                 type="submit"
-                disabled={status === 'sending'}
-                whileHover={{ scale: status === 'sending' ? 1 : 1.015 }}
-                whileTap={{ scale: status === 'sending' ? 1 : 0.985 }}
-                className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full bg-dairy-700 px-8 py-4 text-sm font-semibold text-white shadow-card transition-colors duration-300 hover:bg-dairy-800 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                whileHover={{ scale: 1.015 }}
+                whileTap={{ scale: 0.985 }}
+                className="mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full bg-dairy-700 px-8 py-4 text-sm font-semibold text-white shadow-card transition-colors duration-300 hover:bg-dairy-800 sm:w-auto"
               >
-                {status === 'sending' ? (
-                  'Sending...'
-                ) : (
-                  <>
-                    <Send className="h-4 w-4" />
-                    Submit Enquiry
-                  </>
-                )}
+                <Send className="h-4 w-4" />
+                Submit Enquiry
               </motion.button>
 
-              {status === 'success' && (
-                <motion.p
+              {submittedLinks && (
+                <motion.div
+                  role="status"
+                  aria-live="polite"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mt-5 flex items-center gap-2 rounded-xl bg-pasture-50 px-4 py-3 text-sm font-medium text-pasture-700"
+                  className="mt-5 rounded-xl bg-pasture-50 px-4 py-3 text-sm font-medium text-pasture-700"
                 >
-                  <CheckCircle2 className="h-5 w-5 shrink-0" />
-                  Thank you! Your enquiry has been received — our team will contact you shortly.
-                </motion.p>
+                  <p className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5 shrink-0" />
+                    Your enquiry is ready! If WhatsApp didn&apos;t open automatically, use the links below.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-3">
+                    <a
+                      href={submittedLinks.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-pasture-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-pasture-700"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Open WhatsApp
+                    </a>
+                    <a
+                      href={submittedLinks.mailtoUrl}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-pasture-300 bg-white px-4 py-2 text-xs font-semibold text-pasture-700 transition-colors hover:bg-pasture-100"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Send via Email
+                    </a>
+                  </div>
+                </motion.div>
               )}
-              {status === 'error' && (
+              {errorMsg && (
                 <motion.p
+                  role="alert"
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   className="mt-5 flex items-center gap-2 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700"

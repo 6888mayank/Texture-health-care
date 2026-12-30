@@ -5,6 +5,7 @@ export const site = {
   email: 'Sadashivgadekar504@gmail.com',
   phone: '+91 8827545162',
   phoneHref: 'tel:+918827545162',
+  whatsappNumber: '918827545162',
   whatsappHref:
     'https://wa.me/918827545162?text=Hello%20Maa%20Tapti%20Dairy%20Products%2C%20I%20would%20like%20to%20discuss%20a%20wholesale%20dairy%20requirement.',
   address: 'Mulati, Madhya Pradesh, India',
